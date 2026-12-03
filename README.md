@@ -1,10 +1,15 @@
 # Claude 国内全链路使用与防封开源指南（2026 版）
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
+[![Whitepaper](https://img.shields.io/badge/Whitepaper-RFC%20%26%20FTA%20Modeling-8A2BE2.svg)](./docs/00-architecture-whitepaper.md)
 [![Updated](https://img.shields.io/badge/Last%20Updated-2026--12-brightgreen.svg)](#)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-orange.svg)](./CONTRIBUTING.md)
 
-> 一份面向中国大陆用户与开发者的 **Claude（Web / App / Claude Code）** 实战工程手册：涵盖风控底层逻辑、`dialer-proxy` 链式独享住宅网络搭建、本地 TUN 与浏览器防泄漏隔离、海外实体卡注册养号、App Store 低风控订阅、终端 `Claude Code` 接入、市面“海外物理真机托管”避坑评估及企业云合规替代方案。
+> 一份面向中国大陆用户与开发者的 **Claude（Web / App / Claude Code）** 架构研究与实战工程手册：上篇基于 IETF RFC、JA4、EMV 3DS2 与故障树分析（FTA）构建**全栈风控状态机与零泄漏验收白皮书**；下篇提供 `dialer-proxy` 链式网络、TUN 防漏隔离、实体卡与 App Store 订阅、终端 `Claude Code` 接入、海外物理真机托管避坑及企业云迁移指南。
+
+> [!TIP]
+> **📘 新增收录（学术综述 / 架构白皮书篇）**：[**《跨区域高风控 AI SaaS 的全栈检测机制、环境隔离架构与长期可用性工程研究》**](./docs/00-architecture-whitepaper.md)
+> 从公开协议标准（BGP/ASN、Happy Eyeballs、ECS、WebRTC ICE、TLS JA4、SPF/DKIM/DMARC、Stripe Radar、StoreKit 2、WebAuthn Level 3）出发，完整推导 **6 层风控贝叶斯图融合模型、5 项抓包级零泄漏验收矩阵、支付清算故障树最小割集（MCS）、2026–2028 硬件信任根硬边界及多模型平滑迁移决策矩阵**。
 
 ---
 
@@ -127,7 +132,8 @@ claude-cn-guide/
 │   ├── claude-ruleset.yaml                    # Claude & Anthropic 全系域名分流规则集 (Rule Provider)
 │   ├── mihomo-claude-chain.yaml               # Mihomo 独立完整参考配置 (TUN + 防 IPv6/DNS 泄漏 + 链式落地)
 │   └── verge-merge-template.yaml              # Clash Verge Rev / Mihomo Party 订阅无损合并覆写模板
-└── docs/                                      # 分模块深度实操与评估手册
+└── docs/                                      # 架构白皮书与分模块深度实操手册
+    ├── 00-architecture-whitepaper.md          # 【白皮书】六层风控建模、抓包级零泄漏验收、支付 FTA 与硬边界研究
     ├── 01-network-and-vps.md                  # 网络架构、禁区说明、IP 纯净度检测与 VPS 链式配置
     ├── 02-env-isolation.md                    # Windows / macOS / iOS 本地 TUN 防漏与浏览器指纹隔离
     ├── 03-register-and-subscribe.md           # 海外邮箱、漫游实体 SIM 卡对比、养号 SOP 与 App Store 订阅
