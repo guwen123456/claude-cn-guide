@@ -1,0 +1,141 @@
+# ==============================================================================
+# Mihomo (Clash Meta) 完整参考配置：TUN 防泄漏 + dialer-proxy 链式独享落地
+# 适用客户端：Clash Verge Rev / Mihomo Party / FlClash / 命令行 mihomo
+# 安全提醒：以下节点地址与密码均为示例占位符，请替换为你自己的真实参数后再启用
+# ==============================================================================
+
+mixed-port: 7890
+allow-lan: false
+mode: rule
+log-level: info
+
+# 【核心防漏 1】全局禁用 IPv6，防止国内运营商分配的原生 IPv6 绕过代理直连暴露真实位置
+ipv6: false
+
+# 启用统一延迟测试与 TCP 并发优化
+unified-delay: true
+tcp-concurrent: true
+
+# 【核心防漏 2】开启 TUN 虚拟网卡模式，接管系统全局流量（含 Claude Code 终端 CLI 与 UDP 请求）
+tun:
+  enable: true
+  stack: mixed
+  auto-route: true
+  auto-detect-interface: true
+  # 严格路由：避免网络波动或切换时流量从物理网卡逃逸（充当软路由级断流保护）
+  strict-route: true
+  dns-hijack:
+    - any:53
+    - tcp://any:53
+
+# 【核心防漏 3】DNS 防泄漏配置（Fake-IP + 遵循代理规则解析，杜绝国内 DNS 抢答海外域名）
+dns:
+  enable: true
+  ipv6: false
+  listen: 0.0.0.0:1053
+  enhanced-mode: fake-ip
+  fake-ip-range: 198.18.0.1/16
+  # 确保代理服务器自身的域名使用国内 DNS 解析，而目标流量域名按分流规则走远端解析
+  respect-rules: true
+  proxy-server-nameserver:
+    - https://dns.alidns.com/dns-query
+    - https://doh.pub/dns-query
+  nameserver:
+    - https://cloudflare-dns.com/dns-query
+    - https://dns.google/dns-query
+  nameserver-policy:
+    "geosite:cn,private":
+      - https://dns.alidns.com/dns-query
+      - https://doh.pub/dns-query
+
+# ==============================================================================
+# 节点定义：前置高速中转 + 后置独享静态住宅 / 双 ISP 落地
+# ==============================================================================
+proxies:
+  # 1. 前置中转节点（可以是你现有的高速专线节点，也可以是自建优化线路 VPS）
+  - name: "前置-高速中转线路"
+    type: hysteria2
+    server: transit.example.com
+    port: 443
+    password: "replace_with_your_password"
+    sni: transit.example.com
+    skip-cert-verify: false
+
+  # 2A. 后置独享落地示例一：海外静态独享住宅 Socks5 代理（通过 dialer-proxy 走前置中转发包）
+  - name: "落地-美西独享住宅ISP"
+    type: socks5
+    server: 198.51.100.10
+    port: 1080
+    username: "replace_username"
+    password: "replace_password"
+    tls: false
+    udp: true
+    # 关键字段：指定前置代理名称，实现【本地 -> 高速中转 -> 独享住宅IP -> Claude】链式转发
+    dialer-proxy: "前置-高速中转线路"
+
+  # 2B. 后置独享落地示例二：自建冷门双 ISP VPS（VLESS + Reality 协议示例，按需二选一）
+  # - name: "落地-美西自建双ISP"
+  #   type: vless
+  #   server: 198.51.100.20
+  #   port: 443
+  #   uuid: "00000000-0000-0000-0000-000000000000"
+  #   network: tcp
+  #   tls: true
+  #   udp: true
+  #   flow: xtls-rprx-vision
+  #   servername: www.microsoft.com
+  #   reality-opts:
+  #     public-key: "replace_with_reality_public_key"
+  #     short-id: "0123456789abcdef"
+  #   client-fingerprint: chrome
+  #   dialer-proxy: "前置-高速中转线路"
+
+# ==============================================================================
+# 策略组定义：锁定单一固定出口，严禁使用 url-test 自动测速切区！
+# ==============================================================================
+proxy-groups:
+  - name: "Claude-专属固定出口"
+    type: select
+    # 务必固定在一个地区（推荐美西/日本/新加坡），切勿放入香港/澳门节点或开启自动轮询
+    proxies:
+      - "落地-美西独享住宅ISP"
+
+  - name: "日常海外流量"
+    type: select
+    proxies:
+      - "前置-高速中转线路"
+      - "落地-美西独享住宅ISP"
+
+# ==============================================================================
+# 规则集与分流策略
+# ==============================================================================
+rule-providers:
+  claude-rules:
+    type: http
+    behavior: classical
+    format: yaml
+    # 本仓库 GitHub Raw 在线规则集地址（也可改用本地文件 file 类型）
+    url: "https://raw.githubusercontent.com/guwen123456/claude-cn-guide/main/configs/claude-ruleset.yaml"
+    path: ./ruleset/claude-ruleset.yaml
+    interval: 86400
+
+rules:
+  # 优先将 Claude 全系域名与风控遥测强制导入独享固定出口
+  - RULE-SET,claude-rules,Claude-专属固定出口
+
+  # 补充保底规则（防止远程规则集首次未拉取成功时漏网）
+  - DOMAIN-SUFFIX,anthropic.com,Claude-专属固定出口
+  - DOMAIN-SUFFIX,claude.ai,Claude-专属固定出口
+  - DOMAIN-SUFFIX,claude.com,Claude-专属固定出口
+  - DOMAIN-SUFFIX,claudeusercontent.com,Claude-专属固定出口
+  - DOMAIN-SUFFIX,statsigapi.net,Claude-专属固定出口
+  - DOMAIN-SUFFIX,sentry.io,Claude-专属固定出口
+  - DOMAIN-SUFFIX,withpersona.com,Claude-专属固定出口
+
+  # 局域网与国内流量直连
+  - GEOIP,LAN,DIRECT,no-resolve
+  - GEOSITE,cn,DIRECT
+  - GEOIP,CN,DIRECT,no-resolve
+
+  # 其余日常海外流量走普通高速节点，节省独享住宅带宽
+  - MATCH,日常海外流量

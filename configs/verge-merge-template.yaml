@@ -1,0 +1,48 @@
+# ==============================================================================
+# Clash Verge Rev / Mihomo Party 订阅覆写模板（Merge 扩展配置）
+# 适用场景：已有现成订阅链接，不想每次更新订阅都被覆盖，只需无损注入独享住宅落地与 Claude 规则
+# 使用方法：在客户端「订阅 (Profiles)」-> 新建「Merge (合并配置)」-> 粘贴本文件内容并启用全局生效
+# ==============================================================================
+
+# 强制关闭 IPv6，避免直连泄漏
+ipv6: false
+
+# 在原有订阅节点池前追加你的独享静态住宅 / 双 ISP 节点
+prepend-proxies:
+  - name: "Claude-独享静态住宅"
+    type: socks5
+    server: 198.51.100.10
+    port: 1080
+    username: "replace_username"
+    password: "replace_password"
+    udp: true
+    # 这里填写你现有订阅中某个稳定的非港澳中转策略组或具体节点名称
+    dialer-proxy: "前置中转策略组"
+
+# 追加两个独立策略组：一个给前置中转选路，一个死锁 Claude 出口
+prepend-proxy-groups:
+  - name: "前置中转策略组"
+    type: select
+    # 自动筛选原订阅中的美国/日本/新加坡节点作为前置跳板（避开香港/澳门节点虽可中转但防误选）
+    include-all-proxies: true
+    exclude-filter: "(?i)HK|Hong Kong|香港|MO|Macau|澳门|剩余|到期|官网"
+
+  - name: "Claude-固定出口"
+    type: select
+    proxies:
+      - "Claude-独享静态住宅"
+
+# 将 Claude 相关规则置顶（最高优先级匹配）
+prepend-rules:
+  - DOMAIN-SUFFIX,anthropic.com,Claude-固定出口
+  - DOMAIN-SUFFIX,claude.ai,Claude-固定出口
+  - DOMAIN-SUFFIX,claude.com,Claude-固定出口
+  - DOMAIN-SUFFIX,claudeusercontent.com,Claude-固定出口
+  - DOMAIN-SUFFIX,statsigapi.net,Claude-固定出口
+  - DOMAIN-SUFFIX,statsig.com,Claude-固定出口
+  - DOMAIN-SUFFIX,featuregates.org,Claude-固定出口
+  - DOMAIN-SUFFIX,sentry.io,Claude-固定出口
+  - DOMAIN-SUFFIX,intercom.io,Claude-固定出口
+  - DOMAIN-SUFFIX,withpersona.com,Claude-固定出口
+  - DOMAIN-SUFFIX,stripe.com,Claude-固定出口
+  - DOMAIN-SUFFIX,stripe.network,Claude-固定出口

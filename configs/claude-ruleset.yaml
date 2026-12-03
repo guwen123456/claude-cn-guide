@@ -1,0 +1,27 @@
+# ==============================================================================
+# Claude & Anthropic 专属分流规则集 (Mihomo / Clash Meta Rule Provider)
+# 维护原则：确保主站、鉴权、遥测风控与支付域名统一走同一独享落地出口，防止出口分裂触发风控
+# 使用方式：配合 rule-providers (behavior: classical) 引用，详见 mihomo-claude-chain.yaml
+# ==============================================================================
+
+payload:
+  # --- 核心主站与 API 服务 ---
+  - DOMAIN-SUFFIX,anthropic.com
+  - DOMAIN-SUFFIX,claude.ai
+  - DOMAIN-SUFFIX,claude.com
+  - DOMAIN-SUFFIX,claudeusercontent.com
+
+  # --- A/B 测试、特性开关与风控遥测（必须与主站保持同一 IP，否则暴露分流痕迹） ---
+  - DOMAIN-SUFFIX,statsigapi.net
+  - DOMAIN-SUFFIX,statsig.com
+  - DOMAIN-SUFFIX,featuregates.org
+  - DOMAIN-SUFFIX,sentry.io
+
+  # --- 客服组件与通知加载 ---
+  - DOMAIN-SUFFIX,intercom.io
+  - DOMAIN-SUFFIX,intercomcdn.com
+
+  # --- 身份核验与支付风控（网页绑卡/核验时严禁与登录 IP 归属地不一致） ---
+  - DOMAIN-SUFFIX,withpersona.com
+  - DOMAIN-SUFFIX,stripe.com
+  - DOMAIN-SUFFIX,stripe.network
